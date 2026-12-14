@@ -381,8 +381,10 @@
       el('span', { text: 'Watchlist only' })
     );
     var verdictSel = sel('verdict', 'Filter by farm verdict', 'All verdicts', ['FARM', 'MARGINAL', 'SKIP'], state.verdict, function (v) { state.verdict = v; });
+    // The verdict split of the rows the current filters actually show, so a filtered
+    // view states its own FARM / MARGINAL / SKIP mix instead of the whole board's.
     var counts = { FARM: 0, MARGINAL: 0, SKIP: 0 };
-    DATA.rows.forEach(function (r) { counts[farmVerdictFor(r).verdict]++; });
+    rows().forEach(function (r) { counts[farmVerdictFor(r).verdict]++; });
     function range(id, min, max, val, fmt, set) {
       var r = el('input', { type: 'range', id: id, min: String(min), max: String(max), step: '1', value: String(val), 'aria-label': id });
       var out = el('span', { class: 'range-out num', text: fmt(val) });
@@ -463,10 +465,16 @@
       );
       tbody.appendChild(tr);
     });
+    var filtered = state.category !== 'all' || state.chain !== 'all' || state.q !== '' || state.wl || state.verdict !== 'all';
+    var mix = { FARM: 0, MARGINAL: 0, SKIP: 0 };
+    list.forEach(function (r) { mix[farmVerdictFor(r).verdict]++; });
+    var filterNote = filtered
+      ? 'Filtered view: ' + (state.category !== 'all' ? 'category ' + state.category : 'filters') + ' — ' + list.length + ' rows (' + mix.FARM + ' FARM / ' + mix.MARGINAL + ' MARGINAL / ' + mix.SKIP + ' SKIP), strongest implied value first.'
+      : 'Pre-token protocols, strongest implied value first. Select a row for its model and farm plan.';
     return el('div', { class: 'panel' },
       el('div', { class: 'table-wrap' },
         el('table', null,
-          el('caption', { text: 'Pre-token protocols, strongest implied value first. Select a row for its model and farm plan.' }),
+          el('caption', { text: filterNote }),
           el('thead', null, el('tr', null,
             sortHeader('implied', 'Rank'),
             sortHeader('name', 'Protocol'),
@@ -586,7 +594,7 @@
     var bench = fv.net_return_usd > 0
       ? 'Parking the $' + fv.deposit_usd.toLocaleString('en-US') + ' deposit in T-bills at ' + (TBILL_RATE * 100).toFixed(1) + '% for the same ' + fv.hold_days + ' days earns $' + tbill.toFixed(2) + '. This farm nets $' + fv.net_return_usd.toFixed(2) + ' — ' + (fv.net_return_usd / tbill).toFixed(1) + '× the T-bill return, at $' + fv.net_per_hour_usd.toFixed(2) + ' an hour.'
       : 'Parking the $' + fv.deposit_usd.toLocaleString('en-US') + ' deposit in T-bills at ' + (TBILL_RATE * 100).toFixed(1) + '% for the same ' + fv.hold_days + ' days earns $' + tbill.toFixed(2) + '. This farm loses $' + Math.abs(fv.net_return_usd).toFixed(2) + ' — the T-bill pays more for no work.';
-    var matrixHead = el('tr', null, el('th', { scope: 'col', text: 'Airdrop share \\ deposit' }), DEPOSIT_TIERS.map(function (d) { return el('th', { scope: 'col', class: 'num', text: '$' + d.toLocaleString('en-US') }); }));
+    var matrixHead = el('tr', null, el('th', { scope: 'col', text: 'Share \\ deposit' }), DEPOSIT_TIERS.map(function (d) { return el('th', { scope: 'col', class: 'num', text: '$' + d.toLocaleString('en-US') }); }));
     var matrixBody = el('tbody');
     AIRDROP_SHARES.forEach(function (share, ai) {
       var cells = [el('th', { scope: 'row', text: Math.round(share * 100) + '%' })];
@@ -657,7 +665,6 @@
           }))
         )
     ));
-    page.appendChild(grid1);
     var grid2 = el('div', { class: 'detail-grid' });
     grid2.appendChild(el('section', { class: 'panel model detail-section' },
       el('h2', { text: 'Farm verdict: the economics at this deposit and share' }),
@@ -693,7 +700,10 @@
         );
       }))
     ));
+    // The farm verdict and its plan lead the page: the economics are the decision,
+    // the derivation and the peers are the audit trail behind it.
     page.appendChild(grid2);
+    page.appendChild(grid1);
     return page;
   }
 
@@ -706,12 +716,14 @@
       if (row) shell.appendChild(detailPage(row));
       else { state.selected = null; writeHash(); shell.appendChild(lede()); shell.appendChild(kpiBar()); shell.appendChild(accountingPanel()); shell.appendChild(evidencePanel()); shell.appendChild(controls()); shell.appendChild(boardTable()); shell.appendChild(validationPanel()); shell.appendChild(modelPanel()); }
     } else {
+      // Board first: the ranked rows are the product, so they sit directly under the
+      // controls and the accounting, evidence and validation panels follow below.
       shell.appendChild(lede());
       shell.appendChild(kpiBar());
-      if (state.tab === 'pre-token') shell.appendChild(accountingPanel());
-      if (state.tab === 'pre-token') shell.appendChild(evidencePanel());
       shell.appendChild(controls());
       shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
+      if (state.tab === 'pre-token') shell.appendChild(accountingPanel());
+      if (state.tab === 'pre-token') shell.appendChild(evidencePanel());
       if (state.tab === 'pre-token') shell.appendChild(validationPanel());
       if (state.tab === 'pre-token') shell.appendChild(modelPanel());
     }
