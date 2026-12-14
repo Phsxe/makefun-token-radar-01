@@ -14,7 +14,11 @@ snapshot carries, and writes four things into the output directory:
 - `board.json` — the ranked board, one row per protocol.
 - `data.js` — the same board and the model, for the dashboard.
 - `dashboard/` — a static, no-network dashboard (`index.html`, `app.css`,
-  `app.js`).
+  `app.js`). The board leads the page: the ranked rows sit directly under the
+  controls, and the protocol accounting, evidence and validation panels
+  follow below them. A protocol's detail page leads with its farm verdict —
+  the economics table, the net-return matrix and the ten-step plan — with
+  the derivation and the launched peers behind it.
 - `screenshots/` — three screenshots of the dashboard, taken from the
   dashboard itself.
 - `dossier.json` — the dashboard source and the screenshots, packed for the
